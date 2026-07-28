@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Esta versão ainda não utiliza anexos.
+    // O Storage permanece bloqueado até a função ser implementada.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

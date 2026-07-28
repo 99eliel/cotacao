@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1528">
+  <meta name="description" content="Sistema de cotação eletrônica e comparação automática de fornecedores.">
+  <title>CotaFácil | Sistema de Cotação</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=4.0.0">
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <section id="loading-screen" class="loading-screen">
+    <div class="loader"></div>
+    <strong>Carregando sistema...</strong>
+  </section>
+
+  <section id="login-view" class="auth-view hidden">
+    <div class="auth-visual">
+      <div class="auth-kicker"><span></span> Central de compras inteligente</div>
+      <div class="brand-mark" aria-label="CotaFácil"><span>C</span><i>F</i></div>
+      <h1>CotaFácil</h1>
+      <p>Cotações organizadas, comparação automática e divisão de compras por fornecedor.</p>
+      <div class="auth-benefits">
+        <span><b>01</b> Valores sigilosos</span>
+        <span><b>02</b> Quantidades definidas após a cotação</span>
+        <span><b>03</b> Resultado automático por fornecedor</span>
+      </div>
+      <div class="auth-mini-dashboard" aria-hidden="true">
+        <div><small>Menor custo real</small><strong>R$ 18.420</strong><em>−12,8% de economia</em></div>
+        <div><small>Fornecedores</small><strong>08</strong><em>6 propostas recebidas</em></div>
+        <div><small>Status</small><strong>Em análise</strong><em>Pronta para decisão</em></div>
+      </div>
+    </div>
+
+    <form id="login-form" class="auth-card">
+      <div>
+        <span class="eyebrow">Área interna</span>
+        <h2>Entrar no sistema</h2>
+        <p>Use sua conta de administrador ou gestor.</p>
+      </div>
+      <label>
+        E-mail
+        <input id="login-email" type="email" autocomplete="username" required placeholder="administrador@empresa.com">
+      </label>
+      <label>
+        Senha
+        <div class="password-field">
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="Sua senha">
+          <button id="toggle-password" type="button" class="icon-button" aria-label="Mostrar senha">◉</button>
+        </div>
+      </label>
+      <button class="primary-button full" type="submit">Entrar</button>
+      <p id="login-error" class="form-error hidden"></p>
+      <small>Sistema desenvolvido por Eliel do Carmo</small>
+    </form>
+  </section>
+
+  <section id="supplier-view" class="supplier-view hidden">
+    <header class="supplier-header">
+      <div class="brand-inline">
+        <div class="brand-mark small" aria-label="CotaFácil"><span>C</span><i>F</i></div>
+        <div>
+          <strong>CotaFácil</strong>
+          <span>Portal do fornecedor</span>
+        </div>
+      </div>
+      <span id="supplier-deadline-badge" class="status-badge neutral"></span>
+    </header>
+
+    <main class="supplier-main">
+      <section id="supplier-invalid" class="empty-state hidden">
+        <div class="empty-icon">!</div>
+        <h2>Convite não encontrado</h2>
+        <p>Confira se o link está completo ou solicite um novo acesso ao responsável pela cotação.</p>
+      </section>
+
+      <section id="supplier-content" class="hidden">
+        <div class="hero-card supplier-hero">
+          <div>
+            <span class="eyebrow">Cotação eletrônica</span>
+            <h1 id="supplier-quote-title"></h1>
+            <p id="supplier-quote-description"></p>
+            <p id="supplier-store-line" class="supplier-store-line"></p>
+          </div>
+          <div class="supplier-company-card">
+            <span>Empresa convidada</span>
+            <strong id="supplier-company-name"></strong>
+            <small id="supplier-company-doc"></small>
+          </div>
+        </div>
+
+        <div class="notice-card">
+          <strong>Como preencher</strong>
+          <p>Informe o valor unitário de cada produto e, quando houver, os impostos adicionais. A quantidade da compra será definida pelo gestor somente depois da comparação dos custos reais.</p>
+        </div>
+
+        <form id="supplier-response-form">
+          <div id="supplier-items" class="supplier-items"></div>
+
+          <section class="card proposal-general">
+            <div class="section-heading compact">
+              <div>
+                <h2>Condições gerais</h2>
+                <p>Informações válidas para a proposta completa.</p>
+              </div>
+            </div>
+            <div class="form-grid three">
+              <label>
+                Validade da proposta (dias)
+                <input id="proposal-validity" type="number" min="1" step="1" placeholder="Ex.: 15">
+              </label>
+              <label>
+                Condição de pagamento
+                <input id="proposal-payment" type="text" maxlength="120" placeholder="Ex.: 30 dias">
+              </label>
+              <label>
+                Frete
+                <select id="proposal-freight">
+                  <option value="nao_informado">Não informado</option>
+                  <option value="incluso">Incluso nos valores</option>
+                  <option value="gratis">Grátis</option>
+                  <option value="a_combinar">A combinar</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Observação geral
+              <textarea id="proposal-notes" rows="3" maxlength="500" placeholder="Inclua condições comerciais ou observações importantes."></textarea>
+            </label>
+          </section>
+
+          <div class="supplier-actions">
+            <button id="save-draft-button" type="button" class="secondary-button">Salvar rascunho</button>
+            <button id="submit-proposal-button" type="submit" class="primary-button">Enviar proposta</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </section>
+
+  <section id="admin-view" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark small" aria-label="CotaFácil"><span>C</span><i>F</i></div>
+        <div>
+          <strong>CotaFácil</strong>
+          <span>Painel de compras</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navegação principal">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5z"/><path d="M9 21v-7h6v7"/></svg></span> Visão geral</button>
+        <button class="nav-item" data-page="quotes"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span> Cotações</button>
+        <button class="nav-item" data-page="stores"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M8 10h2M14 10h2M8 14h2M14 14h2M9 21v-3h6v3"/></svg></span> Lojas</button>
+        <button class="nav-item" data-page="products"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span> Produtos</button>
+        <button class="nav-item" data-page="suppliers"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8h14v13M8 8V4h8v4"/><path d="M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span> Fornecedores</button>
+        <button class="nav-item" data-page="users" data-admin-only><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span> Usuários</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="install-app-button" class="nav-item hidden"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span> Instalar aplicativo</button>
+        <button id="logout-button" class="nav-item danger"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg></span> Sair</button>
+        <small>Desenvolvido por<br><strong>Eliel do Carmo</strong></small>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <button id="menu-button" class="icon-button menu-button" aria-label="Abrir menu">☰</button>
+        <div>
+          <span id="page-eyebrow" class="eyebrow">Painel administrativo</span>
+          <h1 id="page-title">Visão geral</h1>
+        </div>
+        <div class="topbar-user">
+          <div>
+            <strong id="admin-name">Administrador</strong>
+            <span id="admin-email"></span>
+          </div>
+          <div class="avatar">ED</div>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section id="page-dashboard" class="page active">
+          <section class="dashboard-welcome">
+            <div class="welcome-copy">
+              <span class="eyebrow light">Central de compras</span>
+              <h2>Do preço informado ao custo real da decisão.</h2>
+              <p>Organize as duas lojas, receba propostas sigilosas e distribua cada item pelo fornecedor mais vantajoso.</p>
+            </div>
+            <div class="purchase-path" aria-label="Etapas da cotação">
+              <div><span>1</span><strong>Solicitar</strong><small>Lista de itens</small></div>
+              <i></i>
+              <div><span>2</span><strong>Comparar</strong><small>Preço + impostos</small></div>
+              <i></i>
+              <div><span>3</span><strong>Decidir</strong><small>Quantidade e fornecedor</small></div>
+            </div>
+          </section>
+          <div class="metrics-grid">
+            <article class="metric-card">
+              <span>Cotações abertas</span>
+              <strong id="metric-open-quotes">0</strong>
+              <small>Aguardando fornecedores</small>
+            </article>
+            <article class="metric-card">
+              <span>Em análise</span>
+              <strong id="metric-analysis-quotes">0</strong>
+              <small>Prontas para quantidades</small>
+            </article>
+            <article class="metric-card">
+              <span>Lojas</span>
+              <strong id="metric-stores">0</strong>
+              <small>Unidades compradoras</small>
+            </article>
+            <article class="metric-card">
+              <span>Fornecedores</span>
+              <strong id="metric-suppliers">0</strong>
+              <small>Empresas cadastradas</small>
+            </article>
+            <article class="metric-card">
+              <span>Produtos</span>
+              <strong id="metric-products">0</strong>
+              <small>Itens no catálogo</small>
+            </article>
+            <article class="metric-card" data-admin-only>
+              <span>Usuários</span>
+              <strong id="metric-users">0</strong>
+              <small>Acessos ativos</small>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="section-heading">
+                <div>
+                  <h2>Cotações recentes</h2>
+                  <p>Acompanhe respostas e prazos.</p>
+                </div>
+                <button class="text-button" data-go-page="quotes">Ver todas</button>
+              </div>
+              <div id="dashboard-quotes" class="list-stack"></div>
+            </section>
+
+            <section class="card action-card">
+              <span class="eyebrow">Próximo passo</span>
+              <h2>Crie uma nova cotação</h2>
+              <p>Escolha os produtos e fornecedores. As quantidades serão informadas somente após o recebimento dos preços.</p>
+              <div class="action-flow" aria-hidden="true"><span>Produtos</span><i></i><span>Propostas</span><i></i><span>Resultado</span></div>
+              <button id="dashboard-new-quote" class="primary-button">Nova cotação <b>→</b></button>
+            </section>
+          </div>
+        </section>
+
+        <section id="page-stores" class="page">
+          <div class="page-actions">
+            <div class="search-field">
+              <span>⌕</span>
+              <input id="store-search" type="search" placeholder="Buscar loja...">
+            </div>
+            <button id="new-store-button" class="primary-button">+ Nova loja</button>
+          </div>
+          <section class="card table-card">
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr><th>Loja</th><th>CNPJ/CPF</th><th>Cidade</th><th>Status</th><th class="align-right">Ações</th></tr>
+                </thead>
+                <tbody id="stores-table"></tbody>
+              </table>
+            </div>
+            <div id="stores-empty" class="empty-state compact hidden">
+              <div class="empty-icon">▦</div><h3>Nenhuma loja cadastrada</h3><p>Cadastre as lojas que realizarão as compras e cotações.</p>
+            </div>
+          </section>
+        </section>
+
+        <section id="page-suppliers" class="page">
+          <div class="page-actions">
+            <div class="search-field">
+              <span>⌕</span>
+              <input id="supplier-search" type="search" placeholder="Buscar fornecedor...">
+            </div>
+            <button id="new-supplier-button" class="primary-button">+ Novo fornecedor</button>
+          </div>
+          <section class="card table-card">
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr><th>Empresa</th><th>CNPJ/CPF</th><th>Contato</th><th>Status</th><th class="align-right">Ações</th></tr>
+                </thead>
+                <tbody id="suppliers-table"></tbody>
+              </table>
+            </div>
+            <div id="suppliers-empty" class="empty-state compact hidden">
+              <div class="empty-icon">◫</div><h3>Nenhum fornecedor cadastrado</h3><p>Cadastre as empresas que participarão das cotações.</p>
+            </div>
+          </section>
+        </section>
+
+        <section id="page-products" class="page">
+          <div class="page-actions">
+            <div class="search-field">
+              <span>⌕</span>
+              <input id="product-search" type="search" placeholder="Buscar produto...">
+            </div>
+            <button id="new-product-button" class="primary-button">+ Novo produto</button>
+          </div>
+          <section class="card table-card">
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr><th>Produto</th><th>Categoria</th><th>Unidade</th><th>Especificação</th><th class="align-right">Ações</th></tr>
+                </thead>
+                <tbody id="products-table"></tbody>
+              </table>
+            </div>
+            <div id="products-empty" class="empty-state compact hidden">
+              <div class="empty-icon">□</div><h3>Nenhum produto cadastrado</h3><p>Crie o catálogo de itens usados nas cotações.</p>
+            </div>
+          </section>
+        </section>
+
+        <section id="page-quotes" class="page">
+          <div class="quote-management-bar">
+            <div class="page-actions quote-search-row">
+              <div class="search-field"><span>⌕</span><input id="quote-search" type="search" placeholder="Buscar cotação, código ou loja..."></div>
+              <select id="quote-store-filter" class="compact-select"><option value="all">Todas as lojas</option></select>
+              <button id="new-quote-button" class="primary-button">+ Nova cotação</button>
+            </div>
+            <div class="filter-group quote-status-filters">
+              <button class="filter-chip active" data-quote-filter="all">Todas</button>
+              <button class="filter-chip" data-quote-filter="aberta">Abertas</button>
+              <button class="filter-chip" data-quote-filter="analise">Em análise</button>
+              <button class="filter-chip" data-quote-filter="finalizada">Finalizadas</button>
+              <button class="filter-chip" data-quote-filter="cancelada">Canceladas</button>
+            </div>
+          </div>
+          <div id="quotes-grid" class="quotes-grid"></div>
+          <div id="quotes-empty" class="empty-state card hidden">
+            <div class="empty-icon">▤</div><h3>Nenhuma cotação encontrada</h3><p>Crie a primeira cotação e envie os links aos fornecedores.</p>
+          </div>
+        </section>
+
+        <section id="page-users" class="page">
+          <div class="page-actions">
+            <div class="search-field"><span>⌕</span><input id="user-search" type="search" placeholder="Buscar usuário..."></div>
+            <button id="new-user-button" class="primary-button">+ Novo usuário</button>
+          </div>
+          <section class="card table-card">
+            <div class="table-responsive">
+              <table>
+                <thead><tr><th>Usuário</th><th>Perfil</th><th>Permissões</th><th>Status</th><th class="align-right">Ações</th></tr></thead>
+                <tbody id="users-table"></tbody>
+              </table>
+            </div>
+            <div id="users-empty" class="empty-state compact hidden"><div class="empty-icon">♙</div><h3>Nenhum usuário encontrado</h3><p>Cadastre gestores e defina exatamente quais áreas eles podem utilizar.</p></div>
+          </section>
+          <section class="notice-card user-security-note">
+            <strong>Segurança de contas</strong>
+            <p>Desativar um usuário bloqueia o acesso sem apagar o histórico e permite reativação futura. A exclusão definitiva da conta no Firebase Authentication deve ser feita no Console Firebase ou por um backend com Admin SDK.</p>
+          </section>
+        </section>
+
+        <section id="page-quote-detail" class="page">
+          <div class="detail-toolbar">
+            <button id="back-to-quotes" class="secondary-button">← Voltar</button>
+            <div class="toolbar-actions">
+              <button id="edit-quote-button" class="secondary-button">Editar cotação</button>
+              <button id="cancel-quote-button" class="secondary-button danger-outline">Cancelar</button>
+              <button id="delete-quote-button" class="danger-button">Excluir</button>
+              <button id="print-report-button" class="secondary-button">Imprimir relatório</button>
+              <button id="finalize-quote-button" class="primary-button">Salvar resultado</button>
+            </div>
+          </div>
+
+          <section class="hero-card detail-hero">
+            <div>
+              <div class="detail-title-row">
+                <span id="detail-status" class="status-badge"></span>
+                <span id="detail-code" class="quote-code"></span>
+              </div>
+              <h2 id="detail-title"></h2>
+              <p id="detail-description"></p>
+            </div>
+            <div class="detail-stats">
+              <div><span>Loja</span><strong id="detail-store"></strong></div>
+              <div><span>Prazo</span><strong id="detail-deadline"></strong></div>
+              <div><span>Respostas</span><strong id="detail-response-count"></strong></div>
+              <div><span>Custo real estimado</span><strong id="detail-grand-total">R$ 0,00</strong></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-heading">
+              <div>
+                <h2>Links dos fornecedores</h2>
+                <p>Envie o acesso individual. Cada empresa visualiza somente a própria proposta.</p>
+              </div>
+            </div>
+            <div id="quote-invites" class="invite-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-heading">
+              <div>
+                <h2>Comparativo e definição das quantidades</h2>
+                <p>O menor custo real é sugerido automaticamente, considerando os impostos adicionais informados. Você pode ajustar os impostos, alterar o fornecedor e justificar.</p>
+              </div>
+            </div>
+            <div id="comparison-container" class="comparison-container"></div>
+          </section>
+
+          <section class="card totals-card">
+            <div class="section-heading">
+              <div>
+                <h2>Distribuição por fornecedor</h2>
+                <p>Resumo calculado conforme as quantidades e fornecedores escolhidos.</p>
+              </div>
+            </div>
+            <div id="supplier-totals" class="supplier-totals"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+
+    <section id="store-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="store-modal-title">
+      <div class="modal-header">
+        <div><span class="eyebrow">Unidade compradora</span><h2 id="store-modal-title">Nova loja</h2></div>
+        <button class="icon-button modal-close" type="button">×</button>
+      </div>
+      <form id="store-form" class="modal-body">
+        <input id="store-id" type="hidden">
+        <div class="form-grid two">
+          <label>Nome da loja<input id="store-name" required maxlength="150" placeholder="Ex.: Loja Centro"></label>
+          <label>CNPJ/CPF<input id="store-document" maxlength="20"></label>
+          <label>Cidade<input id="store-city" maxlength="100"></label>
+          <label>Identificação interna<input id="store-code" maxlength="60" placeholder="Ex.: MATRIZ, FILIAL-02"></label>
+        </div>
+        <label>Observações<textarea id="store-notes" rows="3" maxlength="500"></textarea></label>
+        <label class="switch-label"><input id="store-active" type="checkbox" checked><span>Loja ativa</span></label>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button" type="submit">Salvar loja</button></div>
+      </form>
+    </section>
+
+    <section id="supplier-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="supplier-modal-title">
+      <div class="modal-header">
+        <div><span class="eyebrow">Cadastro</span><h2 id="supplier-modal-title">Novo fornecedor</h2></div>
+        <button class="icon-button modal-close" type="button">×</button>
+      </div>
+      <form id="supplier-form" class="modal-body">
+        <input id="supplier-id" type="hidden">
+        <div class="form-grid two">
+          <label>Razão social / Nome<input id="supplier-name" required maxlength="150"></label>
+          <label>Nome fantasia<input id="supplier-trade-name" maxlength="120"></label>
+          <label>CNPJ/CPF<input id="supplier-document" maxlength="20" placeholder="Somente números ou formatado"></label>
+          <label>Responsável<input id="supplier-contact-name" maxlength="100"></label>
+          <label>E-mail<input id="supplier-email" type="email" maxlength="150"></label>
+          <label>WhatsApp<input id="supplier-phone" maxlength="20"></label>
+        </div>
+        <label>Observações<textarea id="supplier-notes" rows="3" maxlength="500"></textarea></label>
+        <label class="switch-label"><input id="supplier-active" type="checkbox" checked><span>Fornecedor ativo</span></label>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button" type="submit">Salvar fornecedor</button></div>
+      </form>
+    </section>
+
+    <section id="product-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+      <div class="modal-header">
+        <div><span class="eyebrow">Catálogo</span><h2 id="product-modal-title">Novo produto</h2></div>
+        <button class="icon-button modal-close" type="button">×</button>
+      </div>
+      <form id="product-form" class="modal-body">
+        <input id="product-id" type="hidden">
+        <div class="form-grid two">
+          <label>Nome do produto<input id="product-name" required maxlength="150"></label>
+          <label>Categoria<input id="product-category" maxlength="100" placeholder="Ex.: Limpeza"></label>
+          <label>Unidade de cotação<input id="product-unit" required maxlength="50" placeholder="Ex.: caixa, unidade, kg"></label>
+          <label>Código interno<input id="product-code" maxlength="60"></label>
+        </div>
+        <label>Especificação<textarea id="product-specification" required rows="4" maxlength="800" placeholder="Marca obrigatória, medidas, composição ou outras exigências."></textarea></label>
+        <label class="switch-label"><input id="product-active" type="checkbox" checked><span>Produto ativo</span></label>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button" type="submit">Salvar produto</button></div>
+      </form>
+    </section>
+
+    <section id="user-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+      <div class="modal-header">
+        <div><span class="eyebrow">Acesso ao sistema</span><h2 id="user-modal-title">Novo usuário</h2></div>
+        <button class="icon-button modal-close" type="button">×</button>
+      </div>
+      <form id="user-form" class="modal-body">
+        <input id="user-id" type="hidden">
+        <div class="form-grid two">
+          <label>Nome completo<input id="user-name" required maxlength="150"></label>
+          <label>E-mail<input id="user-email" type="email" required maxlength="150"></label>
+          <label>Perfil<select id="user-profile" required><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></label>
+          <label id="user-password-wrap">Senha inicial<input id="user-password" type="password" minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"></label>
+        </div>
+        <div id="user-email-note" class="field-note hidden">O e-mail de uma conta existente não é alterado por esta tela. Para isso, use o Firebase Authentication.</div>
+        <section id="user-permissions-panel" class="permissions-panel">
+          <div><strong>Permissões do gestor</strong><small>Administrador sempre possui acesso completo.</small></div>
+          <div class="permission-grid">
+            <label class="permission-check"><input id="perm-quotes" type="checkbox" checked><span><strong>Cotações</strong><small>Criar, editar, analisar e excluir cotações.</small></span></label>
+            <label class="permission-check"><input id="perm-stores" type="checkbox" checked><span><strong>Lojas</strong><small>Cadastrar, editar e excluir lojas.</small></span></label>
+            <label class="permission-check"><input id="perm-products" type="checkbox" checked><span><strong>Produtos</strong><small>Gerenciar o catálogo de produtos.</small></span></label>
+            <label class="permission-check"><input id="perm-suppliers" type="checkbox" checked><span><strong>Fornecedores</strong><small>Gerenciar fornecedores.</small></span></label>
+          </div>
+        </section>
+        <label class="switch-label"><input id="user-active" type="checkbox" checked><span>Usuário ativo</span></label>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button" type="submit">Salvar usuário</button></div>
+      </form>
+    </section>
+
+    <section id="quote-modal" class="modal large hidden" role="dialog" aria-modal="true" aria-labelledby="quote-modal-title">
+      <div class="modal-header">
+        <div><span class="eyebrow">Nova solicitação</span><h2 id="quote-modal-title">Criar cotação</h2></div>
+        <button class="icon-button modal-close" type="button">×</button>
+      </div>
+      <form id="quote-form" class="modal-body">
+        <input id="quote-id" type="hidden">
+        <div class="form-grid three">
+          <label>Loja compradora<select id="quote-store" required><option value="">Selecione a loja</option></select></label>
+          <label>Título da cotação<input id="quote-title" required maxlength="150" placeholder="Ex.: Materiais de limpeza - Agosto"></label>
+          <label>Prazo para resposta<input id="quote-deadline" type="datetime-local" required></label>
+        </div>
+        <label>Descrição ou instruções<textarea id="quote-description" rows="3" maxlength="700" placeholder="Detalhes importantes para os fornecedores."></textarea></label>
+        <div id="quote-edit-lock-note" class="notice-card compact-notice hidden"><strong>Edição protegida</strong><p>Como um fornecedor já iniciou a resposta, loja, produtos e fornecedores não podem mais ser alterados. Título, descrição e prazo continuam editáveis.</p></div>
+
+        <div class="selection-grid">
+          <section class="selection-panel">
+            <div class="selection-header"><div><h3>Produtos</h3><small>Sem quantidades nesta etapa</small></div><span id="selected-products-count">0 selecionados</span></div>
+            <div id="quote-product-options" class="check-list"></div>
+          </section>
+          <section class="selection-panel">
+            <div class="selection-header"><div><h3>Fornecedores</h3><small>Receberão links individuais</small></div><span id="selected-suppliers-count">0 selecionados</span></div>
+            <div id="quote-supplier-options" class="check-list"></div>
+          </section>
+        </div>
+
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button id="quote-submit-button" class="primary-button" type="submit">Criar e gerar links</button></div>
+      </form>
+    </section>
+
+    <section id="confirm-modal" class="modal small hidden" role="dialog" aria-modal="true">
+      <div class="modal-header"><div><span class="eyebrow">Confirmação</span><h2 id="confirm-title">Confirmar ação</h2></div><button class="icon-button modal-close" type="button">×</button></div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button id="confirm-action-button" class="danger-button" type="button">Confirmar</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="app.js?v=4.0.0"></script>
+</body>
+</html>

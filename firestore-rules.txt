@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDocument() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+    }
+
+    function activeStaff() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && userDocument().data.ativo == true
+        && userDocument().data.perfil in ['admin', 'gestor'];
+    }
+
+    function isAdmin() {
+      return activeStaff() && userDocument().data.perfil == 'admin';
+    }
+
+    function hasPermission(permission) {
+      return activeStaff() && (
+        isAdmin()
+        || (
+          userDocument().data.perfil == 'gestor'
+          && userDocument().data.get('permissoes', {}).get(permission, false) == true
+        )
+      );
+    }
+
+    match /usuarios/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /lojas/{storeId} {
+      allow read: if hasPermission('lojas') || hasPermission('cotacoes');
+      allow create, update, delete: if hasPermission('lojas');
+    }
+
+    match /fornecedores/{supplierId} {
+      allow read: if hasPermission('fornecedores') || hasPermission('cotacoes');
+      allow create, update, delete: if hasPermission('fornecedores');
+    }
+
+    match /produtos/{productId} {
+      allow read: if hasPermission('produtos') || hasPermission('cotacoes');
+      allow create, update, delete: if hasPermission('produtos');
+    }
+
+    match /cotacoes/{quoteId} {
+      allow read, create, update, delete: if hasPermission('cotacoes');
+    }
+
+    match /convites/{token} {
+      // O link individual funciona como chave de acesso pública ao convite.
+      // Listar todos os convites continua restrito a quem gerencia cotações.
+      allow get: if true;
+      allow list: if hasPermission('cotacoes');
+      allow create, delete: if hasPermission('cotacoes');
+
+      allow update: if hasPermission('cotacoes') || (
+        request.time <= resource.data.prazo
+        && resource.data.status in ['pendente', 'rascunho', 'enviada']
+        && request.resource.data.status in ['rascunho', 'enviada']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'respostas',
+          'condicoesGerais',
+          'status',
+          'atualizadoEm',
+          'enviadoEm'
+        ])
+        && request.resource.data.token == resource.data.token
+        && request.resource.data.cotacaoId == resource.data.cotacaoId
+        && request.resource.data.cotacaoCodigo == resource.data.cotacaoCodigo
+        && request.resource.data.cotacaoTitulo == resource.data.cotacaoTitulo
+        && request.resource.data.cotacaoDescricao == resource.data.cotacaoDescricao
+        && request.resource.data.prazo == resource.data.prazo
+        && request.resource.data.fornecedorId == resource.data.fornecedorId
+        && request.resource.data.fornecedor == resource.data.fornecedor
+        && request.resource.data.itens == resource.data.itens
+      );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
