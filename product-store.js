@@ -19,6 +19,44 @@ const catalog = {
   loading: null
 };
 
+function ensureProductStoreUi() {
+  const productActions = $("#page-products .page-actions");
+  const newProductButton = $("#new-product-button");
+  if (productActions && newProductButton && !$("#product-store-filter")) {
+    const filter = document.createElement("select");
+    filter.id = "product-store-filter";
+    filter.className = "compact-select";
+    filter.setAttribute("aria-label", "Filtrar produtos por loja");
+    filter.innerHTML = '<option value="all">Todas as lojas</option>';
+    productActions.insertBefore(filter, newProductButton);
+  }
+
+  const productHeader = $("#page-products thead tr");
+  if (productHeader && !productHeader.querySelector('[data-store-header]')) {
+    const header = document.createElement("th");
+    header.textContent = "Loja";
+    header.dataset.storeHeader = "true";
+    productHeader.insertBefore(header, productHeader.children[1] || null);
+  }
+
+  const productGrid = $("#product-form .form-grid");
+  const productName = $("#product-name")?.closest("label");
+  if (productGrid && productName && !$("#product-store")) {
+    const label = document.createElement("label");
+    label.innerHTML = 'Loja do produto<select id="product-store" required><option value="">Selecione a loja</option></select>';
+    productGrid.insertBefore(label, productName);
+  }
+
+  const quoteProducts = $("#quote-product-options");
+  if (quoteProducts && !$("#quote-product-store-note")) {
+    const note = document.createElement("div");
+    note.id = "quote-product-store-note";
+    note.className = "field-note";
+    note.textContent = "Selecione a loja compradora para ver os produtos vinculados.";
+    quoteProducts.parentElement?.insertBefore(note, quoteProducts);
+  }
+}
+
 function escapeHtml(value = "") {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -74,6 +112,7 @@ function storeOptions(currentStoreId = "") {
 
 async function prepareProductModal() {
   await loadCatalogData(true);
+  fillProductStoreFilter();
   const select = $("#product-store");
   if (!select) return;
   const productId = $("#product-id")?.value || "";
@@ -264,7 +303,7 @@ function validateQuoteProducts(event) {
   const selectedProducts = $$('input[name="quote-product"]:checked');
   const invalid = selectedProducts.some(input => {
     const product = catalog.products.get(input.value);
-    return product && product.lojaId !== storeId;
+    return !input.disabled && product && product.lojaId !== storeId;
   });
   if (!invalid) return;
   event.preventDefault();
@@ -297,6 +336,7 @@ function bindEvents() {
 }
 
 if (!isSupplierPortal) {
+  ensureProductStoreUi();
   bindEvents();
   onAuthStateChanged(auth, async user => {
     catalog.user = user;
