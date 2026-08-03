@@ -1,9 +1,10 @@
-const CACHE_VERSION = "cotafacil-v4.0.0";
+const CACHE_VERSION = "cotafacil-v4.1.0";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=4.0.0",
   "./app.js?v=4.0.0",
+  "./product-store.js?v=4.1.0",
   "./firebase-config.js",
   "./manifest.json",
   "./icon-192.png",
@@ -35,13 +36,52 @@ async function networkFirst(request, fallbackKey = request) {
   }
 }
 
+async function injectProductStoreModule(response) {
+  if (!response || !response.ok) return response || Response.error();
+  const html = await response.text();
+  if (html.includes("product-store.js")) {
+    return new Response(html, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers
+    });
+  }
+
+  const injected = html.replace(
+    "</body>",
+    '  <script type="module" src="product-store.js?v=4.1.0"></script>\n</body>'
+  );
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.delete("content-length");
+  return new Response(injected, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+async function navigationResponse(request) {
+  let response;
+  try {
+    response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE_VERSION);
+      cache.put("./index.html", response.clone());
+    }
+  } catch {
+    response = await caches.match("./index.html");
+  }
+  return injectProductStoreModule(response);
+}
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === "navigate") {
-    event.respondWith(networkFirst(event.request, "./index.html"));
+    event.respondWith(navigationResponse(event.request));
     return;
   }
 
