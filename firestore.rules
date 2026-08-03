@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     match /lojas/{storeId} {
-      allow read: if hasPermission('lojas') || hasPermission('cotacoes');
+      allow read: if hasPermission('lojas') || hasPermission('cotacoes') || hasPermission('produtos');
       allow create, update, delete: if hasPermission('lojas');
     }
 
